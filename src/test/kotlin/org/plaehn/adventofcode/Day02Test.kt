@@ -24,15 +24,16 @@ class Day02Test {
 
     @Test
     fun `Part 2 Test Input`() {
-        val input = this::class.java.slurp("02_test.txt")
-
-        assertThat(Day02(input).solvePart2()).isEqualTo(-1)
+        assertThat(Day02("rybryb").solvePart2()).isEqualTo(32)
+        assertThat(Day02("vrvbvg").solvePart2()).isEqualTo(33)
+        assertThat(Day02("groovyyoyo").solvePart2()).isEqualTo(55)
+        assertThat(Day02("roygbvroygbvroygbv").solvePart2()).isEqualTo(103)
     }
 
     @Test
     fun `Part 2 Puzzle Input`() {
         val input = this::class.java.slurp("02.txt")
 
-        assertThat(Day02(input).solvePart2()).isEqualTo(-1)
+        assertThat(Day02(input).solvePart2()).isEqualTo(5467)
     }
 }
