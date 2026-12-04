@@ -2,7 +2,7 @@ package org.plaehn.adventofcode
 
 import org.plaehn.adventofcode.common.Coord
 import org.plaehn.adventofcode.common.Matrix
-import kotlin.math.max
+import kotlin.math.min
 
 class Day03(
     input: List<String>
@@ -13,32 +13,18 @@ class Day03(
         defaultValue = '.'
     )
 
-    fun solvePart1(): Int =
-        grid.findAll('#').flatMap { upperLeft ->
-            (1..computeMaxDim()).mapNotNull { dim ->
-                if (isSquare(upperLeft, dim)) {
-                    upperLeft to dim
-                } else {
-                    null
+    fun solvePart1(): Int = solve(maxRotation = 0)
+
+    fun solvePart2(): Int = solve(maxRotation = grid.width())
+
+    private fun solve(maxRotation: Int): Int =
+        grid.findAll('#').sumOf { upperLeft ->
+            (1..grid.width()).sumOf { dim ->
+                (0..<min(dim, maxRotation + 1)).count { rotation ->
+                    isSquare(upperLeft, dim, rotation)
                 }
             }
-        }.size
-
-    fun solvePart2(): Int =
-        grid.findAll('#').flatMap { upperLeft ->
-            (1..computeMaxDim()).flatMap { dim ->
-                (0..<dim).mapNotNull { rotation ->
-                    if (isSquare(upperLeft, dim, rotation)) {
-                        Triple(upperLeft, dim, rotation)
-                    } else {
-                        null
-                    }
-                }
-            }
-        }.size
-
-    private fun computeMaxDim(): Int =
-        max(grid.width(), grid.height())
+        }
 
     // always substract one rotation from x to account for upperLeft's rotation
     private fun isSquare(upperLeft: Coord, dim: Int, rotation: Int = 0): Boolean =
