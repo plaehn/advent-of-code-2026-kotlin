@@ -2,7 +2,7 @@ package org.plaehn.adventofcode
 
 import org.plaehn.adventofcode.common.Coord
 import org.plaehn.adventofcode.common.Matrix
-import kotlin.math.min
+import kotlin.math.max
 
 class Day03(
     input: List<String>
@@ -15,7 +15,7 @@ class Day03(
 
     fun solvePart1(): Int =
         grid.findAll('#').flatMap { upperLeft ->
-            (1..computeMaxDim(upperLeft)).mapNotNull { dim ->
+            (1..computeMaxDim()).mapNotNull { dim ->
                 if (isSquare(upperLeft, dim)) {
                     upperLeft to dim
                 } else {
@@ -24,14 +24,28 @@ class Day03(
             }
         }.size
 
-    private fun computeMaxDim(upperLeft: Coord): Int =
-        min(grid.width() - upperLeft.x, grid.height() - upperLeft.y) - 1
+    fun solvePart2(): Int =
+        grid.findAll('#').flatMap { upperLeft ->
+            (1..computeMaxDim()).flatMap { dim ->
+                (0..<dim).mapNotNull { rotation ->
+                    if (isSquare(upperLeft, dim, rotation)) {
+                        Triple(upperLeft, dim, rotation)
+                    } else {
+                        null
+                    }
+                }
+            }
+        }.size
 
-    private fun isSquare(upperLeft: Coord, dim: Int): Boolean =
-        grid[upperLeft.y + dim][upperLeft.x] == '#' &&
-                grid[upperLeft.y][upperLeft.x + dim] == '#' &&
-                grid[upperLeft.y + dim][upperLeft.x + dim] == '#'
+    private fun computeMaxDim(): Int =
+        max(grid.width(), grid.height())
 
-    fun solvePart2(): Int = 0
+    // always substract one rotation from x to account for upperLeft's rotation
+    private fun isSquare(upperLeft: Coord, dim: Int, rotation: Int = 0): Boolean =
+        isTree(upperLeft.y + rotation, upperLeft.x + dim - rotation)
+                && isTree(upperLeft.y + dim, upperLeft.x + dim - 2 * rotation)
+                && isTree(upperLeft.y + dim - rotation, upperLeft.x - rotation)
 
+    private fun isTree(y: Int, x: Int): Boolean =
+        grid.isInsideBounds(Coord(x, y)) && grid[y][x] == '#'
 }
