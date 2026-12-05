@@ -1,49 +1,37 @@
 package org.plaehn.adventofcode
 
-import kotlin.math.ceil
-
 class Day04(
     private val barcodes: List<String>
 ) {
 
     fun solvePart1(): Int =
         barcodes.sumOf { barcode ->
-            computeMinimumInstructions(barcode)
+            computeMinimumPrefixLength(barcode)
         }
 
-    private fun computeMinimumInstructions(barcode: String): Int =
-        explodeWildcards(barcode).minOf { candidate ->
-            computeMinimumPrefixLength(candidate)
-        }
-
-    private fun explodeWildcards(barcode: String): List<String> =
-        barcode.fold(listOf("")) { frontiers, color ->
-            if (color == '?') {
-                frontiers.flatMap { frontier ->
-                    COLORS.map { frontier + it }
-                }
-            } else {
-                frontiers.map { it + color }
-            }
-        }
-
-    private fun computeMinimumPrefixLength(candidate: String): Int {
-        (1..candidate.length).forEach { prefixLength ->
-            val repeatCount = computeRepeatCount(candidate.length, prefixLength)
-            val repeatedPrefix = candidate.take(prefixLength).repeat(repeatCount)
-            if (repeatedPrefix.startsWith(candidate)) {
-                return prefixLength
-            }
+    private fun computeMinimumPrefixLength(barcode: String): Int {
+        (1..barcode.length).forEach { prefixLength ->
+            if (isMatch(prefixLength, barcode)) return prefixLength
         }
         throw IllegalStateException("Should not get here")
     }
 
-    private fun computeRepeatCount(candidateLength: Int, prefixLength: Int): Int =
-        ceil(candidateLength * 1.0 / prefixLength).toInt()
+    private fun isMatch(prefixLength: Int, barcode: String): Boolean {
+        barcode.chunkedSequence(prefixLength).fold("?".repeat(prefixLength)) { resolved, chunk ->
+            resolve(resolved, chunk) ?: return false
+        }
+        return true
+    }
+
+    private fun resolve(resolved: String, chunk: String): String? =
+        resolved.take(chunk.length).zip(chunk).map { (lhs, rhs) ->
+            when {
+                lhs == rhs -> lhs
+                lhs == '?' -> rhs
+                rhs == '?' -> lhs
+                else -> return null
+            }
+        }.joinToString("")
 
     fun solvePart2(): Int = 0
-
-    private companion object {
-        val COLORS = setOf('r', 'o', 'y', 'g', 'b', 'v')
-    }
 }
