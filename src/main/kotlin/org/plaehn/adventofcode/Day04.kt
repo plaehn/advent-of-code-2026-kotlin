@@ -9,6 +9,9 @@ class Day04(
             computeMinimumPrefixLength(barcode)
         }
 
+    fun solvePart2(): Int =
+        computeMinimumPrefixLength(barcodes.joinToString(""))
+
     private fun computeMinimumPrefixLength(barcode: String): Int {
         (1..barcode.length).forEach { prefixLength ->
             if (isMatch(prefixLength, barcode)) return prefixLength
@@ -17,7 +20,8 @@ class Day04(
     }
 
     private fun isMatch(prefixLength: Int, barcode: String): Boolean {
-        barcode.chunkedSequence(prefixLength).fold("?".repeat(prefixLength)) { resolved, chunk ->
+        val initialResolved = "?".repeat(prefixLength)
+        barcode.chunkedSequence(prefixLength).fold(initialResolved) { resolved, chunk ->
             resolve(resolved, chunk) ?: return false
         }
         return true
@@ -32,6 +36,4 @@ class Day04(
                 else -> return null
             }
         }.joinToString("")
-
-    fun solvePart2(): Int = 0
 }
