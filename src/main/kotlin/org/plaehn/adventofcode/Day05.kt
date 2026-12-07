@@ -1,5 +1,7 @@
 package org.plaehn.adventofcode
 
+import kotlin.math.min
+
 class Day05(
     input: String
 ) {
@@ -10,34 +12,27 @@ class Day05(
 
     private class Append(val a: Int) : Button {
         override fun press(displayValue: Int): Int = (displayValue.toString() + a.toString()).toInt()
-        override fun toString(): String = "[$a]"
     }
 
     private class Multiply(val a: Int) : Button {
         override fun press(displayValue: Int): Int = displayValue * a
-        override fun toString(): String = "[*$a]"
     }
 
     private class Divide(val a: Int) : Button {
         override fun press(displayValue: Int): Int = displayValue / a
-        override fun toString(): String = "[/$a]"
     }
 
     private class Replace(val a: Int, val b: Int) : Button {
         override fun press(displayValue: Int): Int =
             displayValue.toString().replace(a.digitToChar(), b.digitToChar()).toInt()
-
-        override fun toString(): String = "[$a->$b]"
     }
 
     private class ToOctal : Button {
         override fun press(displayValue: Int): Int = Integer.toString(displayValue, 8).toInt()
-        override fun toString(): String = "[oct]"
     }
 
     private class Backspace : Button {
         override fun press(displayValue: Int): Int = displayValue / 10
-        override fun toString(): String = "[bksp]"
     }
 
     private val buttons = input
@@ -54,25 +49,28 @@ class Day05(
             }
         }.toSet()
 
-    fun solvePart1(): Int {
+    private data class Run(
+        val number: Int,
+        val displayValues: Set<Int>
+    )
 
-        val initialValues = buttons.map { it.press(0) }.toSet()
+    fun solvePart1(): Int = solve { run, _ -> run.number == 3 }
 
-        val secondRoundValues = initialValues.flatMap { value ->
-            buttons.map { button ->
-                button.press(value)
-            }
-        }.toSet().sorted()
+    fun solvePart2(): Int = solve { run, newDisplayValues -> run.displayValues == newDisplayValues }
 
-        val thirdRoundValues = secondRoundValues.flatMap { value ->
-            buttons.map { button ->
-                button.press(value)
-            }
-        }.toSet().sorted()
+    private fun solve(exitCondition: (Run, Set<Int>) -> Boolean): Int {
+        var run = Run(0, setOf(0))
 
+        do {
+            val newDisplayValues = run.displayValues.flatMap { value ->
+                buttons.map { button -> min(button.press(value), 9999) }
+            }.toSet()
 
-        return thirdRoundValues.sum()
+            if (exitCondition(run, newDisplayValues)) break
+
+            run = Run(run.number + 1, run.displayValues + newDisplayValues)
+        } while (true)
+
+        return run.displayValues.sum()
     }
-
-    fun solvePart2(): Int = 0
 }
