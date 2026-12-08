@@ -2,6 +2,7 @@ package org.plaehn.adventofcode
 
 import com.google.common.graph.GraphBuilder
 import com.google.common.graph.MutableGraph
+import org.plaehn.adventofcode.common.Coord
 import org.plaehn.adventofcode.common.Matrix
 import kotlin.math.sqrt
 
@@ -14,12 +15,43 @@ class Day06(
         return grid[grid.width() / 2][grid.height() / 2]
     }
 
-    fun solvePart2(): Int {
-        val grid = createGrid()
+    fun solvePart2(
+        fixedLights: Map<Int, Coord>,
+        target: Int
+    ): Coord {
+        var grid = createGrid()
+        repeat(4) {
+            val targetCoord = findTargetCoordinate(fixedLights, grid, target)
+            if (targetCoord != null) return targetCoord
+            grid = grid.rotateRight()
+        }
+        grid = grid.flipHorizontally()
+        repeat(4) {
+            val targetCoord = findTargetCoordinate(fixedLights, grid, target)
+            if (targetCoord != null) return targetCoord
+            grid = grid.rotateRight()
+        }
+        throw IllegalStateException("Should not get here")
+    }
 
-        println(grid.toString(" "))
-
-        return 0 // TODO
+    private fun findTargetCoordinate(
+        fixedLights: Map<Int, Coord>,
+        grid: Matrix<Int>,
+        target: Int
+    ): Coord? {
+        val currentLightPositions = fixedLights.keys.map { grid.findAll(it).single() }
+        val deltas =
+            fixedLights.keys
+                .map { fixedLights[it] }
+                .zip(currentLightPositions)
+                .map { (lhs, rhs) -> lhs!!.minus(rhs) }
+                .toSet()
+        if (deltas.size == 1) {
+            val delta = deltas.single()
+            val targetCoord = grid.findAll(target).single()
+            return targetCoord + delta
+        }
+        return null
     }
 
     private fun createGrid(): Matrix<Int> {

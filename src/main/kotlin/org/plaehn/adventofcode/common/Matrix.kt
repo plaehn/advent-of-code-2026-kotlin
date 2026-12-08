@@ -54,6 +54,15 @@ data class Matrix<T>(
 
     fun height() = matrix.size
 
+    fun flipHorizontally(): Matrix<T> =
+        fromRows(rows().reversed(), defaultValue)
+
+    fun rotateLeft(): Matrix<T> =
+        Matrix(columns().reversed(), defaultValue)
+
+    fun rotateRight(): Matrix<T> =
+        Matrix(transpose().rows().map { it.reversed().toMutableList() }.toMutableList(), defaultValue)
+
     fun transpose(): Matrix<T> {
         val transposed = MutableList(width()) { MutableList(height()) { defaultValue } }
         for (i in 0 until height()) {
