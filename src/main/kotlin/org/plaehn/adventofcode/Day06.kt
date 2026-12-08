@@ -10,12 +10,8 @@ class Day06(
 ) {
 
     fun solvePart1(): Int {
-        val graph = input.toUndirectedMutableGraph()
-        do {
-            val outerNodes = graph.nodes().filter { graph.degree(it) < 4 }
-            outerNodes.forEach { node -> graph.removeNode(node) }
-        } while (graph.nodes().size > 1)
-        return graph.nodes().first()
+        val grid = createGrid()
+        return grid[grid.width() / 2][grid.height() / 2]
     }
 
     fun solvePart2(): Int {
