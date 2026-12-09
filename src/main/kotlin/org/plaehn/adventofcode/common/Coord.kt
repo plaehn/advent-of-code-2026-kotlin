@@ -45,5 +45,8 @@ data class Coord(val x: Int, val y: Int, val z: Int = 0) {
 
         fun fromList(input: List<Int>) =
             Coord(x = input[0], y = input[1], z = input.getOrElse(2) { 0 })
+
+        fun fromString(input: String): Coord =
+            fromList(input.split(",").map { it.toInt() })
     }
 }
