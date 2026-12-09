@@ -3,7 +3,7 @@ package org.plaehn.adventofcode
 import org.plaehn.adventofcode.common.Coord
 
 class Day07(
-    private val input: List<String>
+    input: List<String>
 ) {
 
     private sealed class LocationInstruction {
@@ -14,7 +14,7 @@ class Day07(
     private data class Relative(override val location: String, val delta: Coord, val relativeTo: String) : LocationInstruction()
     private data class Between(override val location: String, val lhs: String, val rhs: String) : LocationInstruction()
 
-    private val instructions = input.map { line ->
+    private val location2Instruction = input.map { line ->
         val tokens = line.split(" ")
         val location = tokens.first().trim()
         when (tokens[2]) {
@@ -24,9 +24,14 @@ class Day07(
         }
     }.associateBy { it.location }
 
-    fun solvePart1(): Int {
-        return 0
-    }
+    fun solvePart1(): Coord = getPositionFor("SHOVEL")
+
+    private fun getPositionFor(location: String): Coord =
+        when (val instruction = location2Instruction.getValue(location)) {
+            is Absolute -> instruction.position
+            is Relative -> getPositionFor(instruction.relativeTo) + instruction.delta
+            is Between -> (getPositionFor(instruction.lhs) + getPositionFor(instruction.rhs)) / 2
+        }
 
     fun solvePart2(): Int = 0
 }

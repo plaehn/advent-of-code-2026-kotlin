@@ -19,6 +19,8 @@ data class Coord(val x: Int, val y: Int, val z: Int = 0) {
 
     operator fun rem(coord: Coord): Coord = Coord(x % coord.x, y % coord.y)
 
+    operator fun div(divisor: Int): Coord = Coord(x / divisor, y / divisor)
+        
     fun neighbors(includeDiagonals: Boolean = false, dimensions: Int = 2) =
         neighborOffsets(includeDiagonals, dimensions)
             .map { this + it }
