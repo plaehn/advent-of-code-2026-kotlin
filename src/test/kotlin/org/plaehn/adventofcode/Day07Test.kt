@@ -23,10 +23,9 @@ class Day07Test {
     }
 
     @Test
-    fun `Part 2 Test Input`() {
-    }
-
-    @Test
     fun `Part 2 Puzzle Input`() {
+        val input = this::class.java.readLines("07.txt")
+
+        assertThat(Day07(input).solvePart2()).isEqualTo(Coord(-1, -1))
     }
 }
