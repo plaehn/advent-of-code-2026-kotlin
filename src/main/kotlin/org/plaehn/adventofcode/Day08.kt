@@ -1,5 +1,8 @@
 package org.plaehn.adventofcode
 
+import kotlin.math.ceil
+import kotlin.math.sqrt
+
 
 class Day08(
     input: List<String>
@@ -17,15 +20,35 @@ class Day08(
         }
     }
 
-    fun solvePart1(): String {
-        var idx = 1
-        var result = seed
-        while (result.length < start + length) {
-            result += result.drop(idx - 1).take(idx).reversed()
-            ++idx
+    fun solvePart1(): String = solve(start.toLong())
+
+    fun solvePart2(): String = solve(start + 100000000000000)
+
+    private fun solve(start: Long): String =
+        (start..<start + length).map { idx ->
+            findCharacterAt(idx)
+        }.joinToString("")
+
+    private fun findCharacterAt(idx: Long): Char {
+        var current = idx
+        while (current > seed.length) {
+            val targetLength = current - seed.length
+            val (n, t) = findSmallestTriangularNumberGreaterThanOrEqualTo(targetLength)
+            val length = t + seed.length
+            current = n + length - current
         }
-        return result.substring(start - 1, start - 1 + length)
+        return seed[current.toInt() - 1]
     }
 
-    fun solvePart2(): String = ""
+    private fun findSmallestTriangularNumberGreaterThanOrEqualTo(targetLength: Long): Pair<Long, Long> {
+        var n = ceil(sqrt(targetLength * 2.0)).toLong()
+        var t = n * (n + 1) / 2
+        while (t >= targetLength) {
+            val newT = n * (n - 1) / 2
+            if (newT < targetLength) break
+            n--
+            t = newT
+        }
+        return n to t
+    }
 }
