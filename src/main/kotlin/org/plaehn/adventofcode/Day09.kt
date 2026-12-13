@@ -11,21 +11,22 @@ import org.plaehn.adventofcode.common.Matrix
 
 
 class Day09(
-    input: List<String>
+    private val input: List<String>
 ) {
 
     private enum class Tile(
         private val chr: Char,
-        val connectsTo: Set<Coord>
+        val connectsTo: Set<Coord>,
+        val printTime: Int
     ) {
-        OBSTRUCTION('#', setOf()),
-        DAMAGED('.', setOf(LEFT, RIGHT, DOWN, UP)),
-        VERTICAL('|', setOf(DOWN, UP)),
-        HORIZONTAL('-', setOf(LEFT, RIGHT)),
-        RIGHT_BOTTOM('F', setOf(DOWN, RIGHT)),
-        LEFT_BOTTOM('7', setOf(DOWN, LEFT)),
-        RIGHT_TOP('L', setOf(UP, RIGHT)),
-        LEFT_TOP('J', setOf(UP, LEFT));
+        OBSTRUCTION('#', setOf(), 0),
+        DAMAGED('.', setOf(LEFT, RIGHT, DOWN, UP), 0),
+        VERTICAL('|', setOf(DOWN, UP), 2),
+        HORIZONTAL('-', setOf(LEFT, RIGHT), 3),
+        RIGHT_BOTTOM('F', setOf(DOWN, RIGHT), 5),
+        LEFT_BOTTOM('7', setOf(DOWN, LEFT), 7),
+        RIGHT_TOP('L', setOf(UP, RIGHT), 11),
+        LEFT_TOP('J', setOf(UP, LEFT), 13);
 
         fun connectsTo(direction: Coord): Boolean =
             connectsTo.contains(direction)
@@ -39,56 +40,59 @@ class Day09(
         }
     }
 
-    private val grid = Matrix.fromRows(
+    private fun computeGrid(input: List<String>): Matrix<Tile> = Matrix.fromRows(
         rows = input.map { line -> line.toCharArray().toList().map { Tile.fromInput(it) } },
         defaultValue = OBSTRUCTION
     )
 
-    fun solvePart1(): Int {
-        println(grid)
-        println()
+    fun solvePart1(): Long =
+        computeGrid(input).fixMainboard().computePrintingTime()
+
+    private fun Matrix<Tile>.fixMainboard(): Matrix<Tile> {
         var lastHash: Int
         do {
-            lastHash = grid.hashCode()
-            (0..<grid.height()).forEach { row ->
-                (0..<grid.width()).forEach { col ->
-                    val current = Coord(col, row)
-                    if (grid.get(current) == DAMAGED) {
-                        val match = findMatchingTile(current)
-                        grid[row][col] = match
-                    }
-                }
+            lastHash = this.hashCode()
+            deduceTraces()
+        } while (this.hashCode() != lastHash)
+        return this
+    }
+
+    private fun Matrix<Tile>.deduceTraces() {
+        toMap().forEach { (coord, tile) ->
+            if (tile == DAMAGED) {
+                val match = findMatchingTile(coord)
+                this[coord] = match
             }
-            println(grid)
-            println()
-        } while (grid.hashCode() != lastHash)
-        println("Result")
-        println("------")
-        println()
-        println(grid)
+        }
+    }
+
+    private fun Matrix<Tile>.computePrintingTime(): Long =
+        toMap().map { (coord, tile) ->
+            (1 + coord.y + coord.x * 1000L) * tile.printTime
+        }.sum()
+
+    private fun Matrix<Tile>.findMatchingTile(current: Coord): Tile {
+        val connectable = neighbors(current)
+            .filter { neighbor -> this[neighbor].connectsTo(current - neighbor) }
+        val matching = if (connectable.size == 2) {
+            connectable
+        } else {
+            connectable.filterNot { get(it) == DAMAGED }
+        }
+        if (matching.size != 2) return DAMAGED
+
+        val directions = matching.map { neighbor -> neighbor - current }
+        return Tile.entries.firstOrNull {
+            it != DAMAGED && it != OBSTRUCTION && it.connectsTo.containsAll(directions)
+        } ?: DAMAGED
+    }
+
+    fun solvePart2(): Int {
+        computeGrid(input).fixMainboard().findLoop().computePrintingTime()
         return 0
     }
 
-    private fun findMatchingTile(current: Coord): Tile {
-        val connectableNeighbors = grid.neighbors(current)
-            .filter { neighbor -> grid[neighbor].connectsTo(current - neighbor) }
-        val potentialMatch = connectableNeighbors.size == 2
-                || connectableNeighbors.filterNot { grid.get(it) == DAMAGED }.size == 2
-        val connectableNeighborCoords = if (connectableNeighbors.size == 2) {
-            connectableNeighbors.map { neighbor -> neighbor - current }
-        } else {
-            connectableNeighbors.filterNot { grid.get(it) == DAMAGED }.map { neighbor -> neighbor - current }
-        }
-        val newTile = if (potentialMatch) {
-            val match = Tile.entries
-                .filterNot { it == DAMAGED || it == OBSTRUCTION }
-                .firstOrNull { it.connectsTo.containsAll(connectableNeighborCoords) }
-            match ?: DAMAGED
-        } else {
-            DAMAGED
-        }
-        return newTile
+    private fun Matrix<Tile>.findLoop(): Matrix<Tile> {
+        return this
     }
-
-    fun solvePart2(): Int = 0
 }

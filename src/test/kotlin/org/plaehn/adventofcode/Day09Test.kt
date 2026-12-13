@@ -25,12 +25,12 @@ class Day09Test {
     fun `Part 1 Puzzle Input`() {
         val input = this::class.java.readLines("09.txt")
 
-        assertThat(Day09(input).solvePart1()).isEqualTo(-1)
+        assertThat(Day09(input).solvePart1()).isEqualTo(8001818878)
     }
 
     @Test
     fun `Part 2 Test Input`() {
-        val input = this::class.java.readLines("09_part_2_test.txt")
+        val input = this::class.java.readLines("09_test.txt")
 
         assertThat(Day09(input).solvePart2()).isEqualTo(-1)
     }
