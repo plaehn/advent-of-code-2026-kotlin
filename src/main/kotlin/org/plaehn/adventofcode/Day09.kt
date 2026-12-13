@@ -31,6 +31,18 @@ class Day09(
         fun connectsTo(direction: Coord): Boolean =
             connectsTo.contains(direction)
 
+        fun isCompatible(neighbor: Tile, directionToNeighbor: Coord): Boolean {
+            val connectsToNeighbor = connectsTo.contains(directionToNeighbor)
+            val neighborConnectsToThis = when (directionToNeighbor) {
+                UP -> neighbor.connectsTo.contains(DOWN)
+                DOWN -> neighbor.connectsTo.contains(UP)
+                LEFT -> neighbor.connectsTo.contains(RIGHT)
+                RIGHT -> neighbor.connectsTo.contains(LEFT)
+                else -> error("Should not happen")
+            }
+            return (connectsToNeighbor && neighborConnectsToThis) || (!connectsToNeighbor && !neighborConnectsToThis)
+        }
+
         override fun toString(): String = chr.toString()
 
         companion object {
@@ -46,7 +58,9 @@ class Day09(
     )
 
     fun solvePart1(): Long =
-        computeGrid(input).fixMainboard().computePrintingTime()
+        computeGrid(input)
+            .fixMainboard()
+            .computePrintingTime()
 
     private fun Matrix<Tile>.fixMainboard(): Matrix<Tile> {
         var lastHash: Int
@@ -87,12 +101,58 @@ class Day09(
         } ?: DAMAGED
     }
 
-    fun solvePart2(): Int {
-        computeGrid(input).fixMainboard().findLoop().computePrintingTime()
-        return 0
-    }
+    fun solvePart2(): Long =
+        computeGrid(input)
+            .fixMainboard()
+            .findLoop()
+            .computePrintingTime()
 
     private fun Matrix<Tile>.findLoop(): Matrix<Tile> {
+        val undamaged = findAll(DAMAGED).toList().sortedBy { it.x * 100000 + it.y }
+        val fixedTraces = find(undamaged, this, mapOf())
+        fixedTraces!!.forEach { (coord, tile) ->
+            this[coord] = tile
+        }
+        println(this)
         return this
     }
+
+    private fun find(
+        undamaged: List<Coord>,
+        grid: Matrix<Tile>,
+        fixedTraces: Map<Coord, Tile>
+    ): Map<Coord, Tile>? {
+        if (undamaged.isEmpty()) return fixedTraces
+        val current = undamaged.first()
+        return findCandidates(current, grid, fixedTraces).firstNotNullOfOrNull { candidate ->
+            find(undamaged.drop(1), grid, fixedTraces + (current to candidate))
+        }
+    }
+
+    private fun findCandidates(
+        current: Coord,
+        grid: Matrix<Tile>,
+        fixedTraces: Map<Coord, Tile>
+    ): List<Tile> =
+        Tile.entries
+            .filterNot { it == DAMAGED || it == OBSTRUCTION }
+            .filter { tile ->
+                //println("Tile: $tile")
+                val anyMatch = grid.neighbors(current).all { neighbor ->
+                    val neighborTile = get(neighbor, grid, fixedTraces)
+                    val isMatch = neighborTile == DAMAGED || tile.isCompatible(neighborTile, neighbor - current)
+                    //println("$current neighbor $neighbor $neighborTile match: $isMatch")
+                    isMatch
+                }
+                //println("allMatch: $anyMatch")
+                //println()
+                anyMatch
+            }
+
+    private fun get(
+        coord: Coord,
+        grid: Matrix<Tile>,
+        fixedTraces: Map<Coord, Tile>
+    ): Tile = fixedTraces[coord] ?: grid[coord]
+
 }

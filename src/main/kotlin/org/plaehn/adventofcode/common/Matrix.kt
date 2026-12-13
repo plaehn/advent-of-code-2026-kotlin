@@ -123,6 +123,16 @@ data class Matrix<T>(
 
         fun <T> fromDimensions(width: Int, height: Int, defaultValue: T) =
             Matrix(MutableList(size = height) { MutableList(size = width) { defaultValue } }, defaultValue)
+
+        fun <T> fromMap(map: Map<Coord, T>): Matrix<T> {
+            val width = map.keys.maxOf { it.x }
+            val height = map.keys.maxOf { it.y }
+            val matrix = fromDimensions(width, height, map.values.first())
+            map.forEach { (coord, value) ->
+                matrix[coord] = value
+            }
+            return matrix
+        }
     }
 }
 
