@@ -8,6 +8,13 @@ import org.plaehn.adventofcode.common.readLines
 class Day09Test {
 
     @Test
+    fun `Part 1 Small Test Input`() {
+        val input = this::class.java.readLines("09_small_test.txt")
+
+        assertThat(Day09(input).solvePart1()).isEqualTo(290521)
+    }
+
+    @Test
     fun `Part 1 Test Input`() {
         val input = this::class.java.readLines("09_test.txt")
 
