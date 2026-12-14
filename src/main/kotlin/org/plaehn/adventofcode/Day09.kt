@@ -8,7 +8,6 @@ import org.plaehn.adventofcode.common.Coord.Companion.LEFT
 import org.plaehn.adventofcode.common.Coord.Companion.RIGHT
 import org.plaehn.adventofcode.common.Coord.Companion.UP
 import org.plaehn.adventofcode.common.Matrix
-import java.util.*
 
 
 class Day09(
@@ -32,29 +31,11 @@ class Day09(
         fun connectsTo(direction: Coord): Boolean =
             connectsTo.contains(direction)
 
-        fun isCompatible(neighbor: Tile, directionToNeighbor: Coord): Boolean {
-            val connectsToNeighbor = connectsTo.contains(directionToNeighbor)
-            val neighborConnectsToThis = when (directionToNeighbor) {
-                UP -> neighbor.connectsTo.contains(DOWN)
-                DOWN -> neighbor.connectsTo.contains(UP)
-                LEFT -> neighbor.connectsTo.contains(RIGHT)
-                RIGHT -> neighbor.connectsTo.contains(LEFT)
-                else -> error("Should not happen")
-            }
-            return (connectsToNeighbor && neighborConnectsToThis) || (!connectsToNeighbor && !neighborConnectsToThis)
-        }
+        fun isDamaged(): Boolean =
+            this == DAMAGED
 
-        fun connectsBothWays(neighbor: Tile, directionToNeighbor: Coord): Boolean {
-            val connectsToNeighbor = connectsTo.contains(directionToNeighbor)
-            val neighborConnectsToThis = when (directionToNeighbor) {
-                UP -> neighbor.connectsTo.contains(DOWN)
-                DOWN -> neighbor.connectsTo.contains(UP)
-                LEFT -> neighbor.connectsTo.contains(RIGHT)
-                RIGHT -> neighbor.connectsTo.contains(LEFT)
-                else -> error("Should not happen")
-            }
-            return connectsToNeighbor && neighborConnectsToThis
-        }
+        fun isUndamaged(): Boolean =
+            this in setOf(VERTICAL, HORIZONTAL, RIGHT_BOTTOM, LEFT_BOTTOM, RIGHT_TOP, LEFT_TOP)
 
         override fun toString(): String = chr.toString()
 
@@ -72,7 +53,7 @@ class Day09(
 
     fun solvePart1(): Long =
         computeGrid(input)
-            .fixMainboard()
+            .fixMainboard().also { printlnIfEnabled(it.toString()) }
             .computePrintingTime()
 
     private fun Matrix<Tile>.fixMainboard(): Matrix<Tile> {
@@ -121,79 +102,112 @@ class Day09(
             .computePrintingTime()
 
     private fun Matrix<Tile>.findLoop(): Matrix<Tile> {
-        val undamaged = findAll(DAMAGED).toList().sortedBy { it.x * 100000 + it.y }
-        val fixedTraces = find(undamaged, this, mapOf())
-        fixedTraces!!.forEach { (coord, tile) ->
+        val state = State(
+            previous = Coord(0, 0),
+            current = Coord(1, 0),
+            grid = this,
+            seenUndamagedTraces = setOf(Coord(0, 0)),
+            fixedTraces = mapOf(),
+            obstructionCount = findAll(OBSTRUCTION).size
+        )
+        val finalState = find(state)
+        finalState!!.fixedTraces.forEach { (coord, tile) ->
             this[coord] = tile
         }
-        println(this)
+        printlnIfEnabled(this.toString())
         return this
     }
 
-    private fun find(
-        undamaged: List<Coord>,
-        grid: Matrix<Tile>,
-        fixedTraces: Map<Coord, Tile>
-    ): Map<Coord, Tile>? {
-        if (undamaged.isEmpty()) return if (isSingleLoop(grid, fixedTraces)) fixedTraces else null
-        val current = undamaged.first()
-        return findCandidates(current, grid, fixedTraces).firstNotNullOfOrNull { candidate ->
-            find(undamaged.drop(1), grid, fixedTraces + (current to candidate))
-        }
-    }
+    private data class State(
+        val previous: Coord,
+        val current: Coord,
+        val seenUndamagedTraces: Set<Coord>,
+        val fixedTraces: Map<Coord, Tile>,
+        val grid: Matrix<Tile>,
+        val obstructionCount: Int
+    ) {
+        fun tileAt(coord: Coord): Tile = fixedTraces[coord] ?: grid[coord]
 
-    private fun isSingleLoop(grid: Matrix<Tile>, fixedTraces: Map<Coord, Tile>): Boolean {
-        val newGrid = grid.copy()
-        fixedTraces.forEach { (coord, tile) ->
-            newGrid[coord] = tile
-        }
-        println(newGrid)
-        println()
+        fun seenOrFixed(coord: Coord): Boolean = coord in seenUndamagedTraces || coord in fixedTraces
 
-        val seen = mutableSetOf<Coord>()
-        val stack = Stack<Coord>()
-        stack.add(Coord(0, 0))
-        while (stack.isNotEmpty()) {
-            val current = stack.pop()
-            val newSeen = current.neighbors()
-                .filterNot { seen.contains(it) }
-                .filter { grid.isInsideBounds(it) }
-                .filter { neighbor ->
-                    val neighborTile = get(neighbor, grid, fixedTraces)
-                    get(current, grid, fixedTraces).connectsBothWays(neighborTile, neighbor - current)
+        override fun toString(): String {
+            val red = "\u001b[31m"
+            val reset = "\u001b[0m"
+            val currentGrid = (0..<grid.width()).joinToString("\n") { col ->
+                "\t\t" + (0..<grid.height()).joinToString("") { row ->
+                    val coord = Coord(row, col)
+                    if (seenOrFixed(coord)) {
+                        red + tileAt(coord).toString() + reset
+                    } else {
+                        tileAt(coord).toString()
+                    }
                 }
-            if (newSeen.isEmpty()) break
-            seen.addAll(newSeen)
-        }
-        val isSingle = seen.size == grid.toMap().size
-        println(isSingle)
-        return isSingle
-    }
-
-    private fun findCandidates(
-        current: Coord,
-        grid: Matrix<Tile>,
-        fixedTraces: Map<Coord, Tile>
-    ): List<Tile> =
-        Tile.entries
-            .filterNot { it == DAMAGED || it == OBSTRUCTION }
-            .filter { tile ->
-                //println("Tile: $tile")
-                val anyMatch = grid.neighbors(current).all { neighbor ->
-                    val neighborTile = get(neighbor, grid, fixedTraces)
-                    val isMatch = neighborTile == DAMAGED || tile.isCompatible(neighborTile, neighbor - current)
-                    //println("$current neighbor $neighbor $neighborTile match: $isMatch")
-                    isMatch
-                }
-                //println("allMatch: $anyMatch")
-                //println()
-                anyMatch
             }
+            return "\n\tprevious:      $previous" +
+                    "\n\tcurrent:       $current" +
+                    "\n\tseenUndamaged: $seenUndamagedTraces" +
+                    "\n\tfixedTraces:   $fixedTraces" +
+                    "\n\tcurrentGrid:\n" + currentGrid
+        }
+    }
 
-    private fun get(
-        coord: Coord,
-        grid: Matrix<Tile>,
-        fixedTraces: Map<Coord, Tile>
-    ): Tile = fixedTraces[coord] ?: grid[coord]
+    private fun find(state: State): State? {
+        with(state) {
+            printlnIfEnabled("")
+            printlnIfEnabled("State:      $state")
 
+            if (!grid.isInsideBounds(current)) return null
+            if (tileAt(current) == OBSTRUCTION) return null
+            if (current == Coord(0, 0)) {
+                val gridSize = grid.width() * grid.height()
+                val finished = fixedTraces.size + seenUndamagedTraces.size == gridSize - obstructionCount
+                return if (finished) state else null
+            }
+            if (current in seenUndamagedTraces) return null
+            if (current in fixedTraces) return null
+
+            val comingFrom = (current - previous) * -1
+            printlnIfEnabled("comingFrom: $comingFrom")
+            val goingTos = (tileAt(current).connectsTo - comingFrom)
+            printlnIfEnabled("goingTos:   $goingTos")
+            if (tileAt(current).isUndamaged()) {
+                printlnIfEnabled("Current is undamaged")
+                if (goingTos.size != 1) return null
+                val newState = State(
+                    previous = current,
+                    current = current + goingTos.single(),
+                    seenUndamagedTraces = seenUndamagedTraces + current,
+                    fixedTraces = fixedTraces,
+                    grid = grid,
+                    obstructionCount = obstructionCount
+                )
+                return find(newState)
+
+            } else if (tileAt(current).isDamaged()) {
+                printlnIfEnabled("Current is damaged")
+                return goingTos.firstNotNullOfOrNull { goingTo ->
+                    val tile = Tile.entries
+                        .filter { it.isUndamaged() }
+                        .single { it.connectsTo.containsAll(setOf(comingFrom, goingTo)) }
+                    val newState = State(
+                        previous = current,
+                        current = current + goingTo,
+                        seenUndamagedTraces = seenUndamagedTraces,
+                        fixedTraces = fixedTraces + (current to tile),
+                        grid = grid,
+                        obstructionCount = obstructionCount
+                    )
+                    find(newState)
+                }
+            }
+        }
+        error("Should not come here")
+    }
+
+    private val enablePrint = false
+
+    private fun printlnIfEnabled(string: String) {
+        if (enablePrint) println(string)
+    }
 }
+
