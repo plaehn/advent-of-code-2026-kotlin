@@ -8,6 +8,7 @@ import org.plaehn.adventofcode.common.Coord.Companion.LEFT
 import org.plaehn.adventofcode.common.Coord.Companion.RIGHT
 import org.plaehn.adventofcode.common.Coord.Companion.UP
 import org.plaehn.adventofcode.common.Matrix
+import java.util.*
 
 
 class Day09(
@@ -41,6 +42,18 @@ class Day09(
                 else -> error("Should not happen")
             }
             return (connectsToNeighbor && neighborConnectsToThis) || (!connectsToNeighbor && !neighborConnectsToThis)
+        }
+
+        fun connectsBothWays(neighbor: Tile, directionToNeighbor: Coord): Boolean {
+            val connectsToNeighbor = connectsTo.contains(directionToNeighbor)
+            val neighborConnectsToThis = when (directionToNeighbor) {
+                UP -> neighbor.connectsTo.contains(DOWN)
+                DOWN -> neighbor.connectsTo.contains(UP)
+                LEFT -> neighbor.connectsTo.contains(RIGHT)
+                RIGHT -> neighbor.connectsTo.contains(LEFT)
+                else -> error("Should not happen")
+            }
+            return connectsToNeighbor && neighborConnectsToThis
         }
 
         override fun toString(): String = chr.toString()
@@ -122,11 +135,39 @@ class Day09(
         grid: Matrix<Tile>,
         fixedTraces: Map<Coord, Tile>
     ): Map<Coord, Tile>? {
-        if (undamaged.isEmpty()) return fixedTraces
+        if (undamaged.isEmpty()) return if (isSingleLoop(grid, fixedTraces)) fixedTraces else null
         val current = undamaged.first()
         return findCandidates(current, grid, fixedTraces).firstNotNullOfOrNull { candidate ->
             find(undamaged.drop(1), grid, fixedTraces + (current to candidate))
         }
+    }
+
+    private fun isSingleLoop(grid: Matrix<Tile>, fixedTraces: Map<Coord, Tile>): Boolean {
+        val newGrid = grid.copy()
+        fixedTraces.forEach { (coord, tile) ->
+            newGrid[coord] = tile
+        }
+        println(newGrid)
+        println()
+
+        val seen = mutableSetOf<Coord>()
+        val stack = Stack<Coord>()
+        stack.add(Coord(0, 0))
+        while (stack.isNotEmpty()) {
+            val current = stack.pop()
+            val newSeen = current.neighbors()
+                .filterNot { seen.contains(it) }
+                .filter { grid.isInsideBounds(it) }
+                .filter { neighbor ->
+                    val neighborTile = get(neighbor, grid, fixedTraces)
+                    get(current, grid, fixedTraces).connectsBothWays(neighborTile, neighbor - current)
+                }
+            if (newSeen.isEmpty()) break
+            seen.addAll(newSeen)
+        }
+        val isSingle = seen.size == grid.toMap().size
+        println(isSingle)
+        return isSingle
     }
 
     private fun findCandidates(
