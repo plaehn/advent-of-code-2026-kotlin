@@ -20,7 +20,7 @@ data class Coord(val x: Int, val y: Int, val z: Int = 0) {
     operator fun rem(coord: Coord): Coord = Coord(x % coord.x, y % coord.y)
 
     operator fun div(divisor: Int): Coord = Coord(x / divisor, y / divisor)
-        
+
     fun neighbors(includeDiagonals: Boolean = false, dimensions: Int = 2) =
         neighborOffsets(includeDiagonals, dimensions)
             .map { this + it }
@@ -44,6 +44,8 @@ data class Coord(val x: Int, val y: Int, val z: Int = 0) {
         val DOWN = Coord(0, 1)
         val LEFT = Coord(-1, 0)
         val RIGHT = Coord(1, 0)
+
+        val DIRECTIONS = listOf(DOWN, RIGHT, LEFT, UP)
 
         fun fromList(input: List<Int>) =
             Coord(x = input[0], y = input[1], z = input.getOrElse(2) { 0 })

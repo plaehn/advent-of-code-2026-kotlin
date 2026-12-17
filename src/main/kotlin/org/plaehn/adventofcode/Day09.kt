@@ -204,7 +204,7 @@ class Day09(
         error("Should not come here")
     }
 
-    private val enablePrint = false
+    private val enablePrint = true
 
     private fun printlnIfEnabled(string: String) {
         if (enablePrint) println(string)

@@ -25,7 +25,7 @@ class Day10Test {
     fun `Part 2 Test Input`() {
         val input = this::class.java.slurp("10_test.txt")
 
-        assertThat(Day10(input).solvePart2()).isEqualTo(-1)
+        assertThat(Day10(input).solvePart2()).isEqualTo(11424)
     }
 
     @Test
