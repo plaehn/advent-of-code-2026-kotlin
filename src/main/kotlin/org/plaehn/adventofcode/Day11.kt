@@ -32,6 +32,31 @@ class Day11(
                 if (isAdd) acc + x else x - acc
             }
         }
+
+        fun propagateBackwards(range: LongRange): List<LongRange> {
+            val prev = if (isAdd) {
+                (range.first - x)..(range.last - x)
+            } else {
+                (x - range.last)..(x - range.first)
+            }
+
+            val noopRange = when (conditionType) {
+                GREATER_THAN -> Long.MIN_VALUE..conditionValue
+                LESS_THAN -> conditionValue..Long.MAX_VALUE
+                NONE -> Long.MAX_VALUE..Long.MIN_VALUE
+            }
+
+            val applyRange = when (conditionType) {
+                GREATER_THAN -> conditionValue.inc()..Long.MAX_VALUE
+                LESS_THAN -> Long.MIN_VALUE..conditionValue.dec()
+                NONE -> Long.MIN_VALUE..Long.MAX_VALUE
+            }
+
+            return listOf(prev intersectWith applyRange, range intersectWith noopRange)
+        }
+
+        private infix fun LongRange.intersectWith(other: LongRange): LongRange =
+            maxOf(this.first, other.first)..minOf(this.last, other.last)
     }
 
     private val instructions = input.map {
@@ -48,12 +73,36 @@ class Day11(
         Instruction(isAdd, x, conditionalType, conditionalValue)
     }
 
+    fun Iterable<LongRange>.removeOverlaps(): List<LongRange> = buildList {
+        val ranges = this@removeOverlaps
+            .filterNot(LongRange::isEmpty)
+            .sortedBy(LongRange::first)
+        add(ranges.firstOrNull() ?: return@buildList)
+
+        for (range in ranges) {
+            val last = last()
+            if (last.last >= range.first - 1) {
+                this[lastIndex] = last.first..maxOf(last.last, range.last)
+            } else {
+                addLast(range)
+            }
+        }
+    }
+
     fun solvePart1(): Long =
         instructions.fold(2026L) { acc, instruction ->
             instruction.apply(acc)
         }
 
-    fun solvePart2(): Int = 0
+    fun solvePart2(): Long =
+        instructions
+            .asReversed()
+            .fold(listOf(2026L..2026L)) { acc, instruction ->
+                acc
+                    .flatMap(instruction::propagateBackwards)
+                    .removeOverlaps()
+            }
+            .sumOf { it.last - it.first + 1 }
 }
 
 
