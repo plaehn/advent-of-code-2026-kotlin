@@ -1,7 +1,6 @@
 package org.plaehn.adventofcode
 
-import org.plaehn.adventofcode.Day11.Instruction.InstructionType.ADD
-import org.plaehn.adventofcode.Day11.Instruction.InstructionType.SUBTRACT
+import org.plaehn.adventofcode.Day11.Instruction.ConditionType.*
 import org.plaehn.adventofcode.common.tokenize
 
 
@@ -10,45 +9,43 @@ class Day11(
 ) {
 
     private data class Instruction(
-        val type: InstructionType,
+        val isAdd: Boolean,
         val x: Long,
-        val condition: (Long) -> Boolean
+        val conditionType: ConditionType,
+        val conditionValue: Long
     ) {
-        fun apply(acc: Long): Long =
-            if (condition(acc)) {
-                if (type == ADD) {
-                    acc + x
-                } else {
-                    x - acc
-                }
-            } else {
-                acc
-            }
+        enum class ConditionType {
+            LESS_THAN,
+            GREATER_THAN,
+            NONE
+        }
 
-        enum class InstructionType {
-            ADD, SUBTRACT
+        fun apply(acc: Long): Long {
+            val applies = when (conditionType) {
+                LESS_THAN -> acc < conditionValue
+                GREATER_THAN -> acc > conditionValue
+                NONE -> true
+            }
+            return if (!applies) {
+                acc
+            } else {
+                if (isAdd) acc + x else x - acc
+            }
         }
     }
 
     private val instructions = input.map {
         val tokens = it.tokenize()
-        val type = if (tokens[2] == "acc") ADD else SUBTRACT
-        val x = tokens[if (type == ADD) 4 else 2].toLong()
-        val condition = when {
-            tokens.size > 5 -> {
-                val amount = tokens[8].toLong()
-                if (tokens[7] == "<") {
-                    fun(acc: Long): Boolean { return acc < amount }
-                } else {
-                    fun(acc: Long): Boolean { return acc > amount }
-                }
-            }
-
-            else -> {
-                fun(acc: Long): Boolean { return true }
-            }
+        val isAdd = tokens[2] == "acc"
+        val x = tokens[if (isAdd) 4 else 2].toLong()
+        val isConditional = tokens.size > 5
+        val conditionalType = when {
+            isConditional && tokens[7] == "<" -> LESS_THAN
+            isConditional && tokens[7] == ">" -> GREATER_THAN
+            else -> NONE
         }
-        Instruction(type, x, condition)
+        val conditionalValue = if (isConditional) tokens[8].toLong() else 0
+        Instruction(isAdd, x, conditionalType, conditionalValue)
     }
 
     fun solvePart1(): Long =
